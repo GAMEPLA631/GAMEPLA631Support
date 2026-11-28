@@ -18,6 +18,7 @@
       --accent-2: #06b6d4;
       --user-bubble: linear-gradient(135deg, #4f46e5, #0891b2);
       --support-bubble: rgba(30, 41, 59, 0.9);
+      --ai-bubble: linear-gradient(135deg, rgba(30, 27, 75, 0.92), rgba(15, 23, 42, 0.94));
       --green: #10b981;
       --amber: #f59e0b;
       --red: #ef4444;
@@ -110,15 +111,15 @@
     .identity-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .identity-label { font-size: 12px; color: var(--text-muted); }
 
-    .input-sm {
+    .input-sm, .select-sm {
       background: rgba(15, 23, 42, 0.9); border: 1px solid var(--border);
       color: var(--text-main); padding: 6px 10px; border-radius: 8px; font-size: 12px; outline: none;
     }
-    .input-sm:focus { border-color: var(--accent-2); }
+    .input-sm:focus, .select-sm:focus { border-color: var(--accent-2); }
 
     .role-toggle {
       display: inline-flex; background: rgba(15, 23, 42, 0.9);
-      border: 1px solid var(--border); border-radius: 8px; padding: 2px;
+      border: 1px solid var(--border); border-radius: 8px; padding: 2px; flex-wrap: wrap;
     }
 
     .role-btn {
@@ -126,6 +127,36 @@
       font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 6px; cursor: pointer; transition: 0.2s;
     }
     .role-btn.active { background: linear-gradient(135deg, #4f46e5, #0891b2); color: #fff; }
+    .role-btn.ai-active { background: linear-gradient(135deg, #7c3aed, #06b6d4); color: #fff; }
+
+    /* Local AI Toolbar (visible only in AI Mode) */
+    .ai-toolbar {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 20px;
+      background: linear-gradient(90deg, rgba(49, 46, 129, 0.32), rgba(15, 23, 42, 0.72));
+      border-bottom: 1px solid rgba(139, 92, 246, 0.28);
+      flex-wrap: wrap;
+    }
+    .ai-toolbar.visible { display: flex; }
+
+    .ai-field {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      color: #c4b5fd;
+    }
+
+    .ai-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      color: var(--text-main);
+      cursor: pointer;
+    }
 
     .chat-messages {
       flex: 1; overflow-y: auto; padding: 20px;
@@ -138,7 +169,7 @@
       text-align: center; max-width: 90%;
     }
 
-    .msg-row { display: flex; flex-direction: column; max-width: 74%; animation: msgIn 0.22s ease-out; }
+    .msg-row { display: flex; flex-direction: column; max-width: 76%; animation: msgIn 0.22s ease-out; }
     .msg-row.outgoing { align-self: flex-end; align-items: flex-end; }
     .msg-row.incoming { align-self: flex-start; align-items: flex-start; }
 
@@ -152,14 +183,25 @@
       background: rgba(99, 102, 241, 0.2); color: #a5b4fc; border: 1px solid rgba(99, 102, 241, 0.3);
     }
 
+    .msg-badge.local-badge {
+      background: rgba(139, 92, 246, 0.22);
+      color: #ddd6fe;
+      border-color: rgba(139, 92, 246, 0.45);
+    }
+
     .msg-bubble {
-      padding: 12px 15px; border-radius: 18px; font-size: 14px; line-height: 1.48;
+      padding: 12px 15px; border-radius: 18px; font-size: 14px; line-height: 1.5;
       word-break: break-word; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+      white-space: pre-wrap;
     }
     .msg-row.outgoing .msg-bubble { background: var(--user-bubble); color: #fff; border-bottom-right-radius: 5px; }
     .msg-row.incoming .msg-bubble {
       background: var(--support-bubble); border: 1px solid rgba(99, 102, 241, 0.28);
       color: var(--text-main); border-bottom-left-radius: 5px;
+    }
+    .msg-row.incoming.ai-local .msg-bubble {
+      background: var(--ai-bubble);
+      border: 1px solid rgba(139, 92, 246, 0.45);
     }
 
     .msg-translation {
@@ -168,6 +210,50 @@
     }
     .msg-translation span.lang-tag {
       font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; opacity: 0.75; font-weight: 700;
+    }
+
+    .ai-actions {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(148, 163, 184, 0.18);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-tts {
+      background: rgba(139, 92, 246, 0.2);
+      border: 1px solid rgba(139, 92, 246, 0.45);
+      color: #e9d5ff;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .btn-tts:hover { background: rgba(139, 92, 246, 0.35); }
+
+    .ai-image-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .ai-image-wrap img {
+      max-width: 100%;
+      width: 340px;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      display: block;
+    }
+
+    .ai-audio {
+      width: 100%;
+      max-width: 300px;
+      height: 34px;
+      margin-top: 4px;
     }
 
     .thinking-row { display: none; align-self: flex-start; max-width: 74%; animation: msgIn 0.2s ease-out; }
@@ -205,7 +291,7 @@
       padding: 14px 20px; background: rgba(10, 15, 28, 0.85);
       border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px;
     }
-    .composer-row { display: flex; gap: 10px; align-items: center; }
+    .composer-row { display: flex; gap: 8px; align-items: center; }
 
     .chat-input {
       flex: 1; background: rgba(30, 41, 59, 0.7); border: 1px solid var(--border);
@@ -215,10 +301,19 @@
 
     .btn-send {
       background: linear-gradient(135deg, #6366f1, #06b6d4); border: none; color: #fff;
-      font-weight: 700; font-size: 13px; padding: 12px 20px; border-radius: 14px; cursor: pointer;
+      font-weight: 700; font-size: 13px; padding: 12px 18px; border-radius: 14px; cursor: pointer;
     }
     .btn-send:hover { opacity: 0.94; }
     .btn-send:active { transform: scale(0.97); }
+
+    .btn-img {
+      display: none;
+      background: linear-gradient(135deg, #7c3aed, #ec4899);
+      border: none; color: #fff; font-weight: 700; font-size: 13px;
+      padding: 12px 14px; border-radius: 14px; cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-img.visible { display: inline-flex; align-items: center; gap: 5px; }
 
     .composer-hint {
       font-size: 11px; color: var(--text-muted); display: flex;
@@ -300,7 +395,7 @@
       <div class="ai-orb">GP</div>
       <div class="brand-info">
         <h1>GAMEPLA631 Support</h1>
-        <p>Live Cloud Chat · Auto-Translate (SK ↔ EN) · Ephemeral Session</p>
+        <p>Live Cloud Chat · Auto-Translate (SK ↔ EN) · Local Hugging Face AI</p>
       </div>
     </div>
 
@@ -328,8 +423,54 @@
           <div class="role-toggle">
             <button type="button" class="role-btn active" id="roleVisitorBtn">Visitor (SK → EN)</button>
             <button type="button" class="role-btn" id="roleSupportBtn">GAMEPLA631 Support (EN → SK)</button>
+            <button type="button" class="role-btn" id="roleAiBtn">AI Mode (Local)</button>
           </div>
         </div>
+      </div>
+
+      <!-- Local Hugging Face AI Settings Toolbar (Local only, never sent to MQTT) -->
+      <div id="aiToolbar" class="ai-toolbar">
+        <label class="ai-field">
+          <span>HF Token:</span>
+          <input type="password" id="hfTokenInput" class="input-sm" placeholder="hf_... (Hugging Face Token)" style="width: 170px;" autocomplete="off" />
+        </label>
+
+        <label class="ai-field">
+          <span>Chat AI:</span>
+          <select id="hfChatModelSelect" class="select-sm">
+            <option value="deepseek-ai/DeepSeek-R1:fastest">DeepSeek-R1 (Advanced Reasoning)</option>
+            <option value="deepseek-ai/DeepSeek-V4.1-Flash:fastest">DeepSeek-V4.1-Flash (Fast)</option>
+            <option value="openai/gpt-oss-120b:fastest">GPT-OSS-120B (Large)</option>
+            <option value="google/gemma-3-27b-it:fastest">Gemma 3 27B IT</option>
+            <option value="Qwen/Qwen2.5-72B-Instruct:fastest">Qwen 2.5 72B Instruct</option>
+          </select>
+        </label>
+
+        <button type="button" id="btnLoadHfModels" class="btn-ghost" style="padding: 5px 9px; font-size: 11px;" title="Fetch live models from router.huggingface.co/v1/models">↻ Models</button>
+
+        <label class="ai-field">
+          <span>Image:</span>
+          <select id="hfImageModelSelect" class="select-sm">
+            <option value="black-forest-labs/FLUX.1-schnell">FLUX.1-schnell (Fast)</option>
+            <option value="black-forest-labs/FLUX.1-dev">FLUX.1-dev (High Quality)</option>
+            <option value="stabilityai/stable-diffusion-3-medium-diffusers">Stable Diffusion 3 Medium</option>
+            <option value="stabilityai/stable-diffusion-xl-base-1.0">SDXL 1.0</option>
+          </select>
+        </label>
+
+        <label class="ai-field">
+          <span>TTS:</span>
+          <select id="ttsEngineSelect" class="select-sm">
+            <option value="browser">Browser Voice (SK/EN Free)</option>
+            <option value="microsoft/speecht5_tts">HF: SpeechT5 TTS (EN)</option>
+            <option value="facebook/mms-tts-eng">HF: MMS-TTS (EN)</option>
+          </select>
+        </label>
+
+        <label class="ai-check">
+          <input type="checkbox" id="autoTtsCheck" />
+          <span>Auto-TTS</span>
+        </label>
       </div>
 
       <div id="chatMessages" class="chat-messages">
@@ -339,8 +480,8 @@
 
         <div id="thinkingRow" class="thinking-row">
           <div class="msg-meta">
-            <span>GAMEPLA631 Support</span>
-            <span class="msg-badge">AI / Support</span>
+            <span id="thinkingSender">GAMEPLA631 Support</span>
+            <span id="thinkingBadge" class="msg-badge">AI / Support</span>
           </div>
           <div class="thinking-bubble">
             <div class="thinking-spark"></div>
@@ -359,11 +500,12 @@
             placeholder="Napíšte správu po slovensky (automaticky sa preloží do angličtiny)..."
             autocomplete="off"
           />
+          <button type="button" id="btnGenImage" class="btn-img" title="Generate Image via Hugging Face">🎨 Image</button>
           <button type="submit" class="btn-send">Send</button>
         </div>
         <div class="composer-hint">
-          <span>Active Chat Topic: <strong id="activeTopicLabel">gamepla631/support/live-chat</strong></span>
-          <span>No login · No stored history · Real-time WSS</span>
+          <span id="composerModeHint">Active Chat Topic: <strong id="activeTopicLabel">gamepla631/support/live-chat</strong></span>
+          <span id="composerPrivacyHint">No login · No stored history · Real-time WSS</span>
         </div>
       </form>
     </section>
@@ -424,17 +566,22 @@
       "use strict";
 
       const BROKER_URL = "wss://broker.hivemq.com:8884/mqtt";
+      const HF_CHAT_ENDPOINT = "https://router.huggingface.co/v1/chat/completions";
+      const HF_MODELS_ENDPOINT = "https://router.huggingface.co/v1/models";
+      const HF_INFERENCE_BASE = "https://router.huggingface.co/hf-inference/models/";
+
       const CLIENT_ID = "gamepla631-" + Math.random().toString(16).slice(2, 10) + "-" + Date.now().toString(36).slice(-4);
 
       let client = null;
       let currentChatTopic = "gamepla631/support/live-chat";
-      let currentRole = "user";
+      let currentRole = "user"; // "user" | "support" | "ai"
       let activeProtocolVersion = 5;
       let protocolFallbackTried = false;
       let hasConnectionError = false;
 
       const subscribedTopics = new Set();
       const seenMessageIds = new Set();
+      const localAiHistory = [];
       let typingTimeout = null;
       let lastTypingSent = 0;
 
@@ -444,10 +591,23 @@
       const displayNameInput = document.getElementById("displayNameInput");
       const roleVisitorBtn = document.getElementById("roleVisitorBtn");
       const roleSupportBtn = document.getElementById("roleSupportBtn");
+      const roleAiBtn = document.getElementById("roleAiBtn");
+      const aiToolbar = document.getElementById("aiToolbar");
+      const hfTokenInput = document.getElementById("hfTokenInput");
+      const hfChatModelSelect = document.getElementById("hfChatModelSelect");
+      const btnLoadHfModels = document.getElementById("btnLoadHfModels");
+      const hfImageModelSelect = document.getElementById("hfImageModelSelect");
+      const ttsEngineSelect = document.getElementById("ttsEngineSelect");
+      const autoTtsCheck = document.getElementById("autoTtsCheck");
       const chatMessages = document.getElementById("chatMessages");
       const thinkingRow = document.getElementById("thinkingRow");
+      const thinkingSender = document.getElementById("thinkingSender");
+      const thinkingBadge = document.getElementById("thinkingBadge");
       const chatForm = document.getElementById("chatForm");
       const chatInput = document.getElementById("chatInput");
+      const btnGenImage = document.getElementById("btnGenImage");
+      const composerModeHint = document.getElementById("composerModeHint");
+      const composerPrivacyHint = document.getElementById("composerPrivacyHint");
       const activeTopicLabel = document.getElementById("activeTopicLabel");
       const chatTopicInput = document.getElementById("chatTopicInput");
       const btnSetChatTopic = document.getElementById("btnSetChatTopic");
@@ -508,12 +668,14 @@
         scrollToBottom();
       }
 
-      function showThinking(visible) {
+      function showThinking(visible, senderLabel, badgeLabel) {
+        if (senderLabel) thinkingSender.textContent = senderLabel;
+        if (badgeLabel) thinkingBadge.textContent = badgeLabel;
         if (visible) {
           chatMessages.appendChild(thinkingRow);
           thinkingRow.classList.add("visible");
           clearTimeout(typingTimeout);
-          typingTimeout = setTimeout(() => thinkingRow.classList.remove("visible"), 4000);
+          typingTimeout = setTimeout(() => thinkingRow.classList.remove("visible"), 20000);
           scrollToBottom();
         } else {
           clearTimeout(typingTimeout);
@@ -542,10 +704,74 @@
         }
       }
 
-      function appendChatBubble({ outgoing, sender, badge, primaryText, secondaryLabel, secondaryText, timestamp }) {
-        const row = document.createElement("div");
-        row.className = "msg-row " + (outgoing ? "outgoing" : "incoming");
+      // Text-to-Speech (Browser local SK/EN + Hugging Face TTS endpoint)
+      async function speakText(text, actionContainer) {
+        const clean = (text || "").replace(/[#*_`~>\[\]]/g, " ").replace(/\s+/g, " ").trim();
+        if (!clean) return;
 
+        const engine = ttsEngineSelect.value;
+        if (engine === "browser") {
+          if (!("speechSynthesis" in window)) {
+            showSystemNotice("Prehliadač nepodporuje Web Speech API (TTS).", true);
+            return;
+          }
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(clean);
+          const hasSlovak = /[áäčďéíĺľňóôŕšťúýžÁÄČĎÉÍĹĽŇÓÔŔŠŤÚÝŽ]/.test(clean);
+          utter.lang = hasSlovak ? "sk-SK" : "en-US";
+          utter.rate = 1.0;
+          window.speechSynthesis.speak(utter);
+          return;
+        }
+
+        // Hugging Face TTS endpoint
+        const token = hfTokenInput.value.trim();
+        if (!token) {
+          showSystemNotice("Pre Hugging Face TTS zadaj HF Token (alebo prepni TTS na Browser Voice zadarmo).", true);
+          return;
+        }
+
+        try {
+          const res = await fetch(HF_INFERENCE_BASE + engine, {
+            method: "POST",
+            headers: {
+              "Authorization": "Bearer " + token,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ inputs: clean.slice(0, 600) })
+          });
+
+          const ctype = res.headers.get("content-type") || "";
+          if (!res.ok || ctype.includes("application/json")) {
+            const errJson = await res.json().catch(() => ({}));
+            throw new Error(errJson.error || ("HTTP " + res.status));
+          }
+
+          const audioBlob = await res.blob();
+          const audioUrl = URL.createObjectURL(audioBlob);
+          if (actionContainer) {
+            const existing = actionContainer.querySelector("audio");
+            if (existing) existing.remove();
+            const audioEl = document.createElement("audio");
+            audioEl.className = "ai-audio";
+            audioEl.controls = true;
+            audioEl.autoplay = true;
+            audioEl.src = audioUrl;
+            actionContainer.appendChild(audioEl);
+          } else {
+            const audio = new Audio(audioUrl);
+            audio.play();
+          }
+        } catch (err) {
+          showSystemNotice("HF TTS chyba: " + err.message, true);
+        }
+      }
+
+      function appendChatBubble({ outgoing, sender, badge, primaryText, secondaryLabel, secondaryText, timestamp, isLocalAi, imageUrl, promptText, enableTts }) {
+        const row = document.createElement("div");
+        row.className = "msg-row " + (outgoing ? "outgoing" : "incoming") + (isLocalAi ? " ai-local" : "");
+
+        const badgeClass = isLocalAi ? "msg-badge local-badge" : "msg-badge";
         const translationHtml = secondaryText
           ? `<div class="msg-translation"><span class="lang-tag">${escapeHtml(secondaryLabel)}</span><span>${escapeHtml(secondaryText)}</span></div>`
           : "";
@@ -553,14 +779,52 @@
         row.innerHTML = `
           <div class="msg-meta">
             <span>${escapeHtml(sender)}</span>
-            ${badge ? `<span class="msg-badge">${escapeHtml(badge)}</span>` : ""}
+            ${badge ? `<span class="${badgeClass}">${escapeHtml(badge)}</span>` : ""}
             <span>${escapeHtml(formatTime(timestamp))}</span>
           </div>
           <div class="msg-bubble">
-            <div>${escapeHtml(primaryText)}</div>
+            <div class="msg-primary"></div>
             ${translationHtml}
           </div>
         `;
+
+        const bubble = row.querySelector(".msg-bubble");
+        const primaryEl = row.querySelector(".msg-primary");
+        primaryEl.textContent = primaryText || "";
+
+        if (imageUrl) {
+          const imgWrap = document.createElement("div");
+          imgWrap.className = "ai-image-wrap";
+          const img = document.createElement("img");
+          img.src = imageUrl;
+          img.alt = promptText || "Generated AI image";
+          const dl = document.createElement("a");
+          dl.href = imageUrl;
+          dl.download = "gamepla631-ai-" + Date.now() + ".png";
+          dl.textContent = "⬇ Download PNG";
+          dl.style.color = "#67e8f9";
+          dl.style.fontSize = "12px";
+          dl.style.textDecoration = "none";
+          imgWrap.appendChild(img);
+          imgWrap.appendChild(dl);
+          bubble.appendChild(imgWrap);
+        }
+
+        if (enableTts && primaryText) {
+          const actions = document.createElement("div");
+          actions.className = "ai-actions";
+          const ttsBtn = document.createElement("button");
+          ttsBtn.type = "button";
+          ttsBtn.className = "btn-tts";
+          ttsBtn.textContent = "🔊 Speak";
+          ttsBtn.addEventListener("click", () => speakText(primaryText, actions));
+          actions.appendChild(ttsBtn);
+          bubble.appendChild(actions);
+
+          if (autoTtsCheck.checked) {
+            speakText(primaryText, actions);
+          }
+        }
 
         chatMessages.insertBefore(row, thinkingRow);
         scrollToBottom();
@@ -747,7 +1011,7 @@
 
           if (parsed && parsed.type === "typing") {
             if (parsed.clientId !== CLIENT_ID && parsed.role === "support") {
-              showThinking(Boolean(parsed.isTyping));
+              showThinking(Boolean(parsed.isTyping), "GAMEPLA631 Support", "AI / Support");
             }
             return;
           }
@@ -796,23 +1060,211 @@
         });
       }
 
-      roleVisitorBtn.addEventListener("click", () => {
-        currentRole = "user";
-        roleVisitorBtn.classList.add("active");
-        roleSupportBtn.classList.remove("active");
-        if (displayNameInput.value === "GAMEPLA631 Support") {
-          displayNameInput.value = "Visitor-" + CLIENT_ID.slice(-4).toUpperCase();
+      // Hugging Face Local AI Chat (100% local, never published to MQTT)
+      async function sendToLocalHfAi(promptText) {
+        const token = hfTokenInput.value.trim();
+        const model = hfChatModelSelect.value;
+
+        appendChatBubble({
+          outgoing: true,
+          sender: displayNameInput.value.trim() || "You",
+          badge: "Local Only",
+          primaryText: promptText,
+          timestamp: Date.now(),
+          isLocalAi: true
+        });
+
+        if (!token) {
+          showSystemNotice("Zadaj Hugging Face Token (hf_...) do hornej AI lišty, aby sa model mohol pripojiť na router.huggingface.co.", true);
+          return;
         }
-        chatInput.placeholder = "Napíšte správu po slovensky (automaticky sa preloží do angličtiny)...";
+
+        localAiHistory.push({ role: "user", content: promptText });
+        if (localAiHistory.length > 16) localAiHistory.splice(0, localAiHistory.length - 16);
+
+        showThinking(true, "Hugging Face AI (" + model.split("/").pop().split(":")[0] + ")", "Local AI");
+
+        try {
+          const res = await fetch(HF_CHAT_ENDPOINT, {
+            method: "POST",
+            headers: {
+              "Authorization": "Bearer " + token,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              model: model,
+              messages: [
+                { role: "system", content: "You are a helpful, advanced AI assistant in GAMEPLA631. Reply clearly in the user's language (Slovak or English)." },
+                ...localAiHistory
+              ],
+              max_tokens: 1024
+            })
+          });
+
+          const data = await res.json().catch(() => ({}));
+          showThinking(false);
+
+          if (!res.ok) {
+            const errMsg = (data && data.error && (data.error.message || data.error)) || ("HTTP " + res.status);
+            showSystemNotice("Hugging Face AI chyba: " + errMsg, true);
+            return;
+          }
+
+          let reply = (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || "";
+          if (!reply) {
+            showSystemNotice("Model nevrátil žiadny text.", true);
+            return;
+          }
+
+          localAiHistory.push({ role: "assistant", content: reply });
+
+          // Cleanly separate <think> block if reasoning model (e.g. DeepSeek-R1) returned one
+          let reasoningText = "";
+          const thinkMatch = reply.match(/<think>([\s\S]*?)<\/think>/i);
+          if (thinkMatch) {
+            reasoningText = thinkMatch[1].trim();
+            reply = reply.replace(/<think>[\s\S]*?<\/think>/i, "").trim();
+          }
+
+          appendChatBubble({
+            outgoing: false,
+            sender: model.split(":")[0],
+            badge: "Local AI · Private",
+            primaryText: reply || reasoningText,
+            secondaryLabel: reasoningText ? "AI Reasoning" : "",
+            secondaryText: reasoningText ? reasoningText.slice(0, 350) + (reasoningText.length > 350 ? "..." : "") : "",
+            timestamp: Date.now(),
+            isLocalAi: true,
+            enableTts: true
+          });
+        } catch (err) {
+          showThinking(false);
+          showSystemNotice("Hugging Face AI sieťová chyba: " + err.message, true);
+        }
+      }
+
+      // Hugging Face Local Image Generation (100% local, never published to MQTT)
+      async function generateHfImage(promptText) {
+        const token = hfTokenInput.value.trim();
+        const imgModel = hfImageModelSelect.value;
+
+        appendChatBubble({
+          outgoing: true,
+          sender: displayNameInput.value.trim() || "You",
+          badge: "Image Prompt · Local",
+          primaryText: promptText,
+          timestamp: Date.now(),
+          isLocalAi: true
+        });
+
+        if (!token) {
+          showSystemNotice("Pre generovanie obrázkov cez Hugging Face zadaj HF Token (hf_...) v AI lište.", true);
+          return;
+        }
+
+        showThinking(true, imgModel.split("/").pop(), "Generating Image");
+
+        try {
+          const endpoint = HF_INFERENCE_BASE + imgModel;
+          const res = await fetch(endpoint, {
+            method: "POST",
+            headers: {
+              "Authorization": "Bearer " + token,
+              "Content-Type": "application/json",
+              "Accept": "image/png"
+            },
+            body: JSON.stringify({ inputs: promptText })
+          });
+
+          const ctype = res.headers.get("content-type") || "";
+          if (!res.ok || ctype.includes("application/json")) {
+            const errData = await res.json().catch(() => ({}));
+            throw new Error(errData.error || (errData.message) || ("HTTP " + res.status));
+          }
+
+          const blob = await res.blob();
+          const imageUrl = URL.createObjectURL(blob);
+          showThinking(false);
+
+          appendChatBubble({
+            outgoing: false,
+            sender: imgModel,
+            badge: "Local Image · Private",
+            primaryText: "Generated image for: " + promptText,
+            imageUrl: imageUrl,
+            promptText: promptText,
+            timestamp: Date.now(),
+            isLocalAi: true
+          });
+        } catch (err) {
+          showThinking(false);
+          showSystemNotice("Hugging Face Image chyba: " + err.message, true);
+        }
+      }
+
+      // Load live Hugging Face Router models list
+      btnLoadHfModels.addEventListener("click", async () => {
+        btnLoadHfModels.textContent = "...";
+        try {
+          const res = await fetch(HF_MODELS_ENDPOINT);
+          const data = await res.json();
+          const list = Array.isArray(data && data.data) ? data.data : [];
+          if (list.length > 0) {
+            const previous = hfChatModelSelect.value;
+            hfChatModelSelect.innerHTML = "";
+            list.slice(0, 60).forEach((m) => {
+              const opt = document.createElement("option");
+              opt.value = m.id + ":fastest";
+              opt.textContent = m.id;
+              hfChatModelSelect.appendChild(opt);
+            });
+            if ([...hfChatModelSelect.options].some((o) => o.value === previous)) {
+              hfChatModelSelect.value = previous;
+            }
+            showSystemNotice("Načítaných " + Math.min(list.length, 60) + " modelov z router.huggingface.co/v1/models.", false);
+          }
+        } catch (err) {
+          showSystemNotice("Nepodarilo sa načítať zoznam modelov: " + err.message, true);
+        } finally {
+          btnLoadHfModels.textContent = "↻ Models";
+        }
       });
 
-      roleSupportBtn.addEventListener("click", () => {
-        currentRole = "support";
-        roleSupportBtn.classList.add("active");
+      function updateModeUI(mode) {
+        currentRole = mode;
         roleVisitorBtn.classList.remove("active");
-        displayNameInput.value = "GAMEPLA631 Support";
-        chatInput.placeholder = "Write a support reply in English (auto-translated to Slovak for the user)...";
-      });
+        roleSupportBtn.classList.remove("active");
+        roleAiBtn.classList.remove("ai-active");
+        aiToolbar.classList.remove("visible");
+        btnGenImage.classList.remove("visible");
+
+        if (mode === "user") {
+          roleVisitorBtn.classList.add("active");
+          if (displayNameInput.value === "GAMEPLA631 Support") {
+            displayNameInput.value = "Visitor-" + CLIENT_ID.slice(-4).toUpperCase();
+          }
+          chatInput.placeholder = "Napíšte správu po slovensky (automaticky sa preloží do angličtiny)...";
+          composerModeHint.innerHTML = `Active Chat Topic: <strong id="activeTopicLabel">${escapeHtml(currentChatTopic)}</strong>`;
+          composerPrivacyHint.textContent = "No login · No stored history · Real-time WSS";
+        } else if (mode === "support") {
+          roleSupportBtn.classList.add("active");
+          displayNameInput.value = "GAMEPLA631 Support";
+          chatInput.placeholder = "Write a support reply in English (auto-translated to Slovak for the user)...";
+          composerModeHint.innerHTML = `Active Chat Topic: <strong id="activeTopicLabel">${escapeHtml(currentChatTopic)}</strong>`;
+          composerPrivacyHint.textContent = "No login · No stored history · Real-time WSS";
+        } else {
+          roleAiBtn.classList.add("ai-active");
+          aiToolbar.classList.add("visible");
+          btnGenImage.classList.add("visible");
+          chatInput.placeholder = "Opýtaj sa AI lokálne, alebo napíš popis obrázka a klikni 🎨 Image...";
+          composerModeHint.textContent = "🔒 Local AI Mode — správy a obrázky vidíš len ty (neposiela sa do MQTT)";
+          composerPrivacyHint.textContent = "Hugging Face Router + Local TTS";
+        }
+      }
+
+      roleVisitorBtn.addEventListener("click", () => updateModeUI("user"));
+      roleSupportBtn.addEventListener("click", () => updateModeUI("support"));
+      roleAiBtn.addEventListener("click", () => updateModeUI("ai"));
 
       chatInput.addEventListener("input", () => {
         if (currentRole !== "support" || !client || !client.connected) return;
@@ -828,10 +1280,28 @@
         }), { qos: 0 });
       });
 
+      btnGenImage.addEventListener("click", () => {
+        const prompt = chatInput.value.trim();
+        if (!prompt) return;
+        chatInput.value = "";
+        generateHfImage(prompt);
+      });
+
       chatForm.addEventListener("submit", async (e) => {
         e.preventDefault();
         const text = chatInput.value.trim();
         if (!text) return;
+
+        // Local AI Mode -> strictly local, never touches MQTT
+        if (currentRole === "ai") {
+          chatInput.value = "";
+          if (text.startsWith("/img ")) {
+            await generateHfImage(text.slice(5).trim());
+          } else {
+            await sendToLocalHfAi(text);
+          }
+          return;
+        }
 
         if (!client || !client.connected) {
           showSystemNotice("Správa sa neodoslala: klient nie je pripojený na broker.", true);
@@ -875,7 +1345,8 @@
         const clean = (newTopic || "").trim();
         if (!clean) return;
         currentChatTopic = clean;
-        activeTopicLabel.textContent = clean;
+        const lbl = document.getElementById("activeTopicLabel");
+        if (lbl) lbl.textContent = clean;
         chatTopicInput.value = clean;
         pubTopicInput.value = clean;
         subscribeTopic(clean);
@@ -883,7 +1354,7 @@
 
       btnSetChatTopic.addEventListener("click", () => setActiveChatTopic(chatTopicInput.value));
       btnNewRoom.addEventListener("click", () => setActiveChatTopic("gamepla631/support/room-" + Math.random().toString(36).slice(2, 8)));
-      btnTestThinking.addEventListener("click", () => showThinking(true));
+      btnTestThinking.addEventListener("click", () => showThinking(true, "GAMEPLA631 Support", "AI / Support"));
       btnReconnect.addEventListener("click", () => {
         protocolFallbackTried = false;
         connectMQTT();
