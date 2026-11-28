@@ -129,13 +129,13 @@
     .role-btn.active { background: linear-gradient(135deg, #4f46e5, #0891b2); color: #fff; }
     .role-btn.ai-active { background: linear-gradient(135deg, #7c3aed, #06b6d4); color: #fff; }
 
-    /* Local AI Toolbar (visible only in AI Mode) */
+    /* Local AI Toolbar (visible only in AI Mode, zero keys/tokens) */
     .ai-toolbar {
       display: none;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
       padding: 10px 20px;
-      background: linear-gradient(90deg, rgba(49, 46, 129, 0.32), rgba(15, 23, 42, 0.72));
+      background: linear-gradient(90deg, rgba(49, 46, 129, 0.34), rgba(15, 23, 42, 0.74));
       border-bottom: 1px solid rgba(139, 92, 246, 0.28);
       flex-wrap: wrap;
     }
@@ -156,6 +156,16 @@
       font-size: 11px;
       color: var(--text-main);
       cursor: pointer;
+    }
+
+    .ai-status-badge {
+      margin-left: auto;
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(139, 92, 246, 0.18);
+      border: 1px solid rgba(139, 92, 246, 0.35);
+      color: #ddd6fe;
     }
 
     .chat-messages {
@@ -395,7 +405,7 @@
       <div class="ai-orb">GP</div>
       <div class="brand-info">
         <h1>GAMEPLA631 Support</h1>
-        <p>Live Cloud Chat · Auto-Translate (SK ↔ EN) · Local Hugging Face AI</p>
+        <p>Live Cloud Chat · Auto-Translate (SK ↔ EN) · Keyless Local HF AI</p>
       </div>
     </div>
 
@@ -428,42 +438,31 @@
         </div>
       </div>
 
-      <!-- Local Hugging Face AI Settings Toolbar (Local only, never sent to MQTT) -->
+      <!-- Local Hugging Face AI Settings Toolbar (100% keyless & tokenless) -->
       <div id="aiToolbar" class="ai-toolbar">
         <label class="ai-field">
-          <span>HF Token:</span>
-          <input type="password" id="hfTokenInput" class="input-sm" placeholder="hf_... (Hugging Face Token)" style="width: 170px;" autocomplete="off" />
-        </label>
-
-        <label class="ai-field">
-          <span>Chat AI:</span>
+          <span>HF Chat Model:</span>
           <select id="hfChatModelSelect" class="select-sm">
-            <option value="deepseek-ai/DeepSeek-R1:fastest">DeepSeek-R1 (Advanced Reasoning)</option>
-            <option value="deepseek-ai/DeepSeek-V4.1-Flash:fastest">DeepSeek-V4.1-Flash (Fast)</option>
-            <option value="openai/gpt-oss-120b:fastest">GPT-OSS-120B (Large)</option>
-            <option value="google/gemma-3-27b-it:fastest">Gemma 3 27B IT</option>
-            <option value="Qwen/Qwen2.5-72B-Instruct:fastest">Qwen 2.5 72B Instruct</option>
+            <option value="onnx-community/Qwen2.5-0.5B-Instruct">Qwen2.5 0.5B Instruct (Fast ~390MB)</option>
+            <option value="HuggingFaceTB/SmolLM2-360M-Instruct">SmolLM2 360M Instruct (Ultra Fast ~250MB)</option>
+            <option value="onnx-community/Qwen2.5-1.5B-Instruct">Qwen2.5 1.5B Instruct (Smart ~1GB)</option>
+            <option value="onnx-community/DeepSeek-R1-Distill-Qwen-1.5B-ONNX">DeepSeek-R1 Distill 1.5B (Reasoning ~1.8GB)</option>
           </select>
         </label>
 
-        <button type="button" id="btnLoadHfModels" class="btn-ghost" style="padding: 5px 9px; font-size: 11px;" title="Fetch live models from router.huggingface.co/v1/models">↻ Models</button>
-
         <label class="ai-field">
           <span>Image:</span>
-          <select id="hfImageModelSelect" class="select-sm">
-            <option value="black-forest-labs/FLUX.1-schnell">FLUX.1-schnell (Fast)</option>
-            <option value="black-forest-labs/FLUX.1-dev">FLUX.1-dev (High Quality)</option>
-            <option value="stabilityai/stable-diffusion-3-medium-diffusers">Stable Diffusion 3 Medium</option>
-            <option value="stabilityai/stable-diffusion-xl-base-1.0">SDXL 1.0</option>
+          <select id="hfImageEngineSelect" class="select-sm">
+            <option value="hf_space">HF Space: FLUX.1-schnell (Free + Auto Fallback)</option>
+            <option value="ai_horde">AI Horde Public (No Key)</option>
           </select>
         </label>
 
         <label class="ai-field">
           <span>TTS:</span>
           <select id="ttsEngineSelect" class="select-sm">
-            <option value="browser">Browser Voice (SK/EN Free)</option>
-            <option value="microsoft/speecht5_tts">HF: SpeechT5 TTS (EN)</option>
-            <option value="facebook/mms-tts-eng">HF: MMS-TTS (EN)</option>
+            <option value="browser">Browser Voice (SK/EN Instant)</option>
+            <option value="kokoro">HF Kokoro-82M Neural (Local EN ~86MB)</option>
           </select>
         </label>
 
@@ -471,6 +470,8 @@
           <input type="checkbox" id="autoTtsCheck" />
           <span>Auto-TTS</span>
         </label>
+
+        <span id="aiStatusBadge" class="ai-status-badge">No Token · 100% Local</span>
       </div>
 
       <div id="chatMessages" class="chat-messages">
@@ -500,7 +501,7 @@
             placeholder="Napíšte správu po slovensky (automaticky sa preloží do angličtiny)..."
             autocomplete="off"
           />
-          <button type="button" id="btnGenImage" class="btn-img" title="Generate Image via Hugging Face">🎨 Image</button>
+          <button type="button" id="btnGenImage" class="btn-img" title="Generate Image (No Key Required)">🎨 Image</button>
           <button type="submit" class="btn-send">Send</button>
         </div>
         <div class="composer-hint">
@@ -566,10 +567,6 @@
       "use strict";
 
       const BROKER_URL = "wss://broker.hivemq.com:8884/mqtt";
-      const HF_CHAT_ENDPOINT = "https://router.huggingface.co/v1/chat/completions";
-      const HF_MODELS_ENDPOINT = "https://router.huggingface.co/v1/models";
-      const HF_INFERENCE_BASE = "https://router.huggingface.co/hf-inference/models/";
-
       const CLIENT_ID = "gamepla631-" + Math.random().toString(16).slice(2, 10) + "-" + Date.now().toString(36).slice(-4);
 
       let client = null;
@@ -579,9 +576,15 @@
       let protocolFallbackTried = false;
       let hasConnectionError = false;
 
+      // Keyless Local AI caches
+      let transformersMod = null;
+      let activeChatModelId = null;
+      let activeChatPipeline = null;
+      let kokoroInstance = null;
+      const localAiHistory = [];
+
       const subscribedTopics = new Set();
       const seenMessageIds = new Set();
-      const localAiHistory = [];
       let typingTimeout = null;
       let lastTypingSent = 0;
 
@@ -593,12 +596,11 @@
       const roleSupportBtn = document.getElementById("roleSupportBtn");
       const roleAiBtn = document.getElementById("roleAiBtn");
       const aiToolbar = document.getElementById("aiToolbar");
-      const hfTokenInput = document.getElementById("hfTokenInput");
       const hfChatModelSelect = document.getElementById("hfChatModelSelect");
-      const btnLoadHfModels = document.getElementById("btnLoadHfModels");
-      const hfImageModelSelect = document.getElementById("hfImageModelSelect");
+      const hfImageEngineSelect = document.getElementById("hfImageEngineSelect");
       const ttsEngineSelect = document.getElementById("ttsEngineSelect");
       const autoTtsCheck = document.getElementById("autoTtsCheck");
+      const aiStatusBadge = document.getElementById("aiStatusBadge");
       const chatMessages = document.getElementById("chatMessages");
       const thinkingRow = document.getElementById("thinkingRow");
       const thinkingSender = document.getElementById("thinkingSender");
@@ -608,7 +610,6 @@
       const btnGenImage = document.getElementById("btnGenImage");
       const composerModeHint = document.getElementById("composerModeHint");
       const composerPrivacyHint = document.getElementById("composerPrivacyHint");
-      const activeTopicLabel = document.getElementById("activeTopicLabel");
       const chatTopicInput = document.getElementById("chatTopicInput");
       const btnSetChatTopic = document.getElementById("btnSetChatTopic");
       const btnNewRoom = document.getElementById("btnNewRoom");
@@ -675,7 +676,7 @@
           chatMessages.appendChild(thinkingRow);
           thinkingRow.classList.add("visible");
           clearTimeout(typingTimeout);
-          typingTimeout = setTimeout(() => thinkingRow.classList.remove("visible"), 20000);
+          typingTimeout = setTimeout(() => thinkingRow.classList.remove("visible"), 180000);
           scrollToBottom();
         } else {
           clearTimeout(typingTimeout);
@@ -704,7 +705,7 @@
         }
       }
 
-      // Text-to-Speech (Browser local SK/EN + Hugging Face TTS endpoint)
+      // Text-to-Speech 100% Keyless (Browser SpeechSynthesis OR Local Hugging Face Kokoro-82M)
       async function speakText(text, actionContainer) {
         const clean = (text || "").replace(/[#*_`~>\[\]]/g, " ").replace(/\s+/g, " ").trim();
         if (!clean) return;
@@ -724,31 +725,26 @@
           return;
         }
 
-        // Hugging Face TTS endpoint
-        const token = hfTokenInput.value.trim();
-        if (!token) {
-          showSystemNotice("Pre Hugging Face TTS zadaj HF Token (alebo prepni TTS na Browser Voice zadarmo).", true);
-          return;
-        }
-
+        // Hugging Face Kokoro-82M Neural TTS directly in browser (zero token/API key)
         try {
-          const res = await fetch(HF_INFERENCE_BASE + engine, {
-            method: "POST",
-            headers: {
-              "Authorization": "Bearer " + token,
-              "Content-Type": "application/json"
-            },
-            body: JSON.stringify({ inputs: clean.slice(0, 600) })
-          });
-
-          const ctype = res.headers.get("content-type") || "";
-          if (!res.ok || ctype.includes("application/json")) {
-            const errJson = await res.json().catch(() => ({}));
-            throw new Error(errJson.error || ("HTTP " + res.status));
+          if (!kokoroInstance) {
+            aiStatusBadge.textContent = "Loading Kokoro TTS...";
+            const { KokoroTTS } = await import("https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm");
+            kokoroInstance = await KokoroTTS.from_pretrained("onnx-community/Kokoro-82M-ONNX", {
+              dtype: "q8",
+              progress_callback: (info) => {
+                if (info && info.status === "progress" && typeof info.progress === "number") {
+                  aiStatusBadge.textContent = "Kokoro TTS: " + Math.round(info.progress) + "%";
+                }
+              }
+            });
           }
+          aiStatusBadge.textContent = "Generating voice...";
+          const audio = await kokoroInstance.generate(clean.slice(0, 600), { voice: "af_sky" });
+          const blob = audio.toBlob();
+          const audioUrl = URL.createObjectURL(blob);
+          aiStatusBadge.textContent = "Kokoro TTS Ready";
 
-          const audioBlob = await res.blob();
-          const audioUrl = URL.createObjectURL(audioBlob);
           if (actionContainer) {
             const existing = actionContainer.querySelector("audio");
             if (existing) existing.remove();
@@ -759,11 +755,11 @@
             audioEl.src = audioUrl;
             actionContainer.appendChild(audioEl);
           } else {
-            const audio = new Audio(audioUrl);
-            audio.play();
+            new Audio(audioUrl).play();
           }
         } catch (err) {
-          showSystemNotice("HF TTS chyba: " + err.message, true);
+          aiStatusBadge.textContent = "TTS Error";
+          showSystemNotice("Kokoro TTS chyba: " + err.message, true);
         }
       }
 
@@ -801,7 +797,7 @@
           const dl = document.createElement("a");
           dl.href = imageUrl;
           dl.download = "gamepla631-ai-" + Date.now() + ".png";
-          dl.textContent = "⬇ Download PNG";
+          dl.textContent = "⬇ Download Image";
           dl.style.color = "#67e8f9";
           dl.style.fontSize = "12px";
           dl.style.textDecoration = "none";
@@ -1060,10 +1056,59 @@
         });
       }
 
-      // Hugging Face Local AI Chat (100% local, never published to MQTT)
+      async function detectWebGpu() {
+        if (!navigator.gpu) return false;
+        try {
+          const adapter = await navigator.gpu.requestAdapter();
+          return Boolean(adapter);
+        } catch (_e) {
+          return false;
+        }
+      }
+
+      async function getLocalChatPipeline(modelId) {
+        if (activeChatPipeline && activeChatModelId === modelId) {
+          return activeChatPipeline;
+        }
+
+        if (!transformersMod) {
+          aiStatusBadge.textContent = "Loading Transformers.js...";
+          transformersMod = await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1/+esm");
+        }
+
+        const hasGpu = await detectWebGpu();
+        const progressCb = (info) => {
+          if (info && info.status === "progress" && typeof info.progress === "number") {
+            aiStatusBadge.textContent = "Downloading HF Model: " + Math.round(info.progress) + "%";
+          } else if (info && info.status === "ready") {
+            aiStatusBadge.textContent = "Model Ready (Cached)";
+          }
+        };
+
+        try {
+          aiStatusBadge.textContent = hasGpu ? "Loading WebGPU Model..." : "Loading WASM Model...";
+          activeChatPipeline = await transformersMod.pipeline("text-generation", modelId, {
+            device: hasGpu ? "webgpu" : "wasm",
+            dtype: hasGpu ? "q4" : "q8",
+            progress_callback: progressCb
+          });
+        } catch (_gpuErr) {
+          aiStatusBadge.textContent = "Fallback WASM Model...";
+          activeChatPipeline = await transformersMod.pipeline("text-generation", modelId, {
+            device: "wasm",
+            dtype: "q8",
+            progress_callback: progressCb
+          });
+        }
+
+        activeChatModelId = modelId;
+        aiStatusBadge.textContent = (hasGpu ? "WebGPU" : "WASM") + " Ready · Local";
+        return activeChatPipeline;
+      }
+
+      // Keyless Local Hugging Face Chat (100% local, zero token, never sent to MQTT)
       async function sendToLocalHfAi(promptText) {
-        const token = hfTokenInput.value.trim();
-        const model = hfChatModelSelect.value;
+        const modelId = hfChatModelSelect.value;
 
         appendChatBubble({
           outgoing: true,
@@ -1074,43 +1119,33 @@
           isLocalAi: true
         });
 
-        if (!token) {
-          showSystemNotice("Zadaj Hugging Face Token (hf_...) do hornej AI lišty, aby sa model mohol pripojiť na router.huggingface.co.", true);
-          return;
-        }
-
         localAiHistory.push({ role: "user", content: promptText });
-        if (localAiHistory.length > 16) localAiHistory.splice(0, localAiHistory.length - 16);
+        if (localAiHistory.length > 10) localAiHistory.splice(0, localAiHistory.length - 10);
 
-        showThinking(true, "Hugging Face AI (" + model.split("/").pop().split(":")[0] + ")", "Local AI");
+        showThinking(true, modelId.split("/").pop(), "Local HF AI");
 
         try {
-          const res = await fetch(HF_CHAT_ENDPOINT, {
-            method: "POST",
-            headers: {
-              "Authorization": "Bearer " + token,
-              "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-              model: model,
-              messages: [
-                { role: "system", content: "You are a helpful, advanced AI assistant in GAMEPLA631. Reply clearly in the user's language (Slovak or English)." },
-                ...localAiHistory
-              ],
-              max_tokens: 1024
-            })
+          const generator = await getLocalChatPipeline(modelId);
+          aiStatusBadge.textContent = "Generating...";
+
+          const messages = [
+            { role: "system", content: "You are a helpful AI assistant running locally in the browser. Answer clearly and concisely in the user's language (Slovak or English)." },
+            ...localAiHistory
+          ];
+
+          const output = await generator(messages, {
+            max_new_tokens: 320,
+            do_sample: true,
+            temperature: 0.7,
+            top_p: 0.9
           });
 
-          const data = await res.json().catch(() => ({}));
           showThinking(false);
+          aiStatusBadge.textContent = "Ready · Cached";
 
-          if (!res.ok) {
-            const errMsg = (data && data.error && (data.error.message || data.error)) || ("HTTP " + res.status);
-            showSystemNotice("Hugging Face AI chyba: " + errMsg, true);
-            return;
-          }
+          const gen = output && output[0] && output[0].generated_text;
+          let reply = Array.isArray(gen) ? (gen[gen.length - 1] && gen[gen.length - 1].content) || "" : String(gen || "");
 
-          let reply = (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || "";
           if (!reply) {
             showSystemNotice("Model nevrátil žiadny text.", true);
             return;
@@ -1118,7 +1153,6 @@
 
           localAiHistory.push({ role: "assistant", content: reply });
 
-          // Cleanly separate <think> block if reasoning model (e.g. DeepSeek-R1) returned one
           let reasoningText = "";
           const thinkMatch = reply.match(/<think>([\s\S]*?)<\/think>/i);
           if (thinkMatch) {
@@ -1128,8 +1162,8 @@
 
           appendChatBubble({
             outgoing: false,
-            sender: model.split(":")[0],
-            badge: "Local AI · Private",
+            sender: modelId.split("/").pop(),
+            badge: "Local HF · No Key",
             primaryText: reply || reasoningText,
             secondaryLabel: reasoningText ? "AI Reasoning" : "",
             secondaryText: reasoningText ? reasoningText.slice(0, 350) + (reasoningText.length > 350 ? "..." : "") : "",
@@ -1139,15 +1173,53 @@
           });
         } catch (err) {
           showThinking(false);
-          showSystemNotice("Hugging Face AI sieťová chyba: " + err.message, true);
+          aiStatusBadge.textContent = "Error";
+          showSystemNotice("Lokálny HF model chyba: " + err.message, true);
         }
       }
 
-      // Hugging Face Local Image Generation (100% local, never published to MQTT)
-      async function generateHfImage(promptText) {
-        const token = hfTokenInput.value.trim();
-        const imgModel = hfImageModelSelect.value;
+      async function generateViaAiHorde(promptText) {
+        aiStatusBadge.textContent = "AI Horde Queue...";
+        const startRes = await fetch("https://aihorde.net/api/v2/generate/async", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "apikey": "0000000000",
+            "Client-Agent": "GAMEPLA631Chat:1.0:anonymous"
+          },
+          body: JSON.stringify({
+            prompt: promptText,
+            params: { width: 512, height: 512, steps: 20, n: 1 },
+            nsfw: false
+          })
+        });
 
+        const startData = await startRes.json();
+        if (!startRes.ok || !startData.id) {
+          throw new Error(startData.message || ("AI Horde HTTP " + startRes.status));
+        }
+
+        const jobId = startData.id;
+        for (let i = 0; i < 36; i++) {
+          await new Promise((r) => setTimeout(r, 2500));
+          const stRes = await fetch("https://aihorde.net/api/v2/generate/status/" + jobId);
+          const st = await stRes.json();
+          if (st.wait_time) {
+            aiStatusBadge.textContent = "AI Horde ~" + st.wait_time + "s";
+          }
+          if (st.done && Array.isArray(st.generations) && st.generations[0]) {
+            const rawImg = st.generations[0].img;
+            return rawImg.startsWith("http") ? rawImg : "data:image/webp;base64," + rawImg;
+          }
+          if (st.faulted) {
+            throw new Error("AI Horde generovanie zlyhalo.");
+          }
+        }
+        throw new Error("AI Horde vypršal časový limit.");
+      }
+
+      // Keyless Image Generation (HF Space FLUX.1-schnell + automatic AI Horde fallback)
+      async function generateFreeImage(promptText) {
         appendChatBubble({
           outgoing: true,
           sender: displayNameInput.value.trim() || "You",
@@ -1157,39 +1229,48 @@
           isLocalAi: true
         });
 
-        if (!token) {
-          showSystemNotice("Pre generovanie obrázkov cez Hugging Face zadaj HF Token (hf_...) v AI lište.", true);
-          return;
-        }
-
-        showThinking(true, imgModel.split("/").pop(), "Generating Image");
+        const engine = hfImageEngineSelect.value;
+        showThinking(true, engine === "hf_space" ? "HF Space FLUX.1-schnell" : "AI Horde Public", "Generating Image");
 
         try {
-          const endpoint = HF_INFERENCE_BASE + imgModel;
-          const res = await fetch(endpoint, {
-            method: "POST",
-            headers: {
-              "Authorization": "Bearer " + token,
-              "Content-Type": "application/json",
-              "Accept": "image/png"
-            },
-            body: JSON.stringify({ inputs: promptText })
-          });
+          let imageUrl = null;
+          let usedLabel = "";
 
-          const ctype = res.headers.get("content-type") || "";
-          if (!res.ok || ctype.includes("application/json")) {
-            const errData = await res.json().catch(() => ({}));
-            throw new Error(errData.error || (errData.message) || ("HTTP " + res.status));
+          if (engine === "hf_space") {
+            try {
+              aiStatusBadge.textContent = "HF Space FLUX.1...";
+              const { Client } = await import("https://cdn.jsdelivr.net/npm/@gradio/client/+esm");
+              const app = await Client.connect("black-forest-labs/FLUX.1-schnell");
+              const result = await app.predict("/infer", {
+                prompt: promptText,
+                seed: 0,
+                randomize_seed: true,
+                width: 512,
+                height: 512,
+                num_inference_steps: 4
+              });
+              const out = result && result.data && result.data[0];
+              imageUrl = typeof out === "string" ? out : (out && out.url);
+              usedLabel = "HF Space: FLUX.1-schnell";
+            } catch (hfErr) {
+              showSystemNotice("Verejná kvóta HF Space je plná (" + (hfErr.message || "limit") + "), automaticky prepínam na AI Horde bez kľúča...", false);
+              imageUrl = await generateViaAiHorde(promptText);
+              usedLabel = "AI Horde (No Key Fallback)";
+            }
+          } else {
+            imageUrl = await generateViaAiHorde(promptText);
+            usedLabel = "AI Horde Public (No Key)";
           }
 
-          const blob = await res.blob();
-          const imageUrl = URL.createObjectURL(blob);
+          if (!imageUrl) throw new Error("Nepodarilo sa získať obrázok.");
+
           showThinking(false);
+          aiStatusBadge.textContent = "Image Ready";
 
           appendChatBubble({
             outgoing: false,
-            sender: imgModel,
-            badge: "Local Image · Private",
+            sender: usedLabel,
+            badge: "Local Image · No Key",
             primaryText: "Generated image for: " + promptText,
             imageUrl: imageUrl,
             promptText: promptText,
@@ -1198,37 +1279,10 @@
           });
         } catch (err) {
           showThinking(false);
-          showSystemNotice("Hugging Face Image chyba: " + err.message, true);
+          aiStatusBadge.textContent = "Image Error";
+          showSystemNotice("Chyba generovania obrázka: " + err.message, true);
         }
       }
-
-      // Load live Hugging Face Router models list
-      btnLoadHfModels.addEventListener("click", async () => {
-        btnLoadHfModels.textContent = "...";
-        try {
-          const res = await fetch(HF_MODELS_ENDPOINT);
-          const data = await res.json();
-          const list = Array.isArray(data && data.data) ? data.data : [];
-          if (list.length > 0) {
-            const previous = hfChatModelSelect.value;
-            hfChatModelSelect.innerHTML = "";
-            list.slice(0, 60).forEach((m) => {
-              const opt = document.createElement("option");
-              opt.value = m.id + ":fastest";
-              opt.textContent = m.id;
-              hfChatModelSelect.appendChild(opt);
-            });
-            if ([...hfChatModelSelect.options].some((o) => o.value === previous)) {
-              hfChatModelSelect.value = previous;
-            }
-            showSystemNotice("Načítaných " + Math.min(list.length, 60) + " modelov z router.huggingface.co/v1/models.", false);
-          }
-        } catch (err) {
-          showSystemNotice("Nepodarilo sa načítať zoznam modelov: " + err.message, true);
-        } finally {
-          btnLoadHfModels.textContent = "↻ Models";
-        }
-      });
 
       function updateModeUI(mode) {
         currentRole = mode;
@@ -1256,9 +1310,9 @@
           roleAiBtn.classList.add("ai-active");
           aiToolbar.classList.add("visible");
           btnGenImage.classList.add("visible");
-          chatInput.placeholder = "Opýtaj sa AI lokálne, alebo napíš popis obrázka a klikni 🎨 Image...";
-          composerModeHint.textContent = "🔒 Local AI Mode — správy a obrázky vidíš len ty (neposiela sa do MQTT)";
-          composerPrivacyHint.textContent = "Hugging Face Router + Local TTS";
+          chatInput.placeholder = "Opýtaj sa Hugging Face AI lokálne (bez tokenu), alebo napíš popis a klikni 🎨 Image...";
+          composerModeHint.textContent = "🔒 Local AI Mode — bez HF tokenu a API kľúča (neposiela sa do MQTT)";
+          composerPrivacyHint.textContent = "Transformers.js + Kokoro TTS + Free Image";
         }
       }
 
@@ -1284,7 +1338,7 @@
         const prompt = chatInput.value.trim();
         if (!prompt) return;
         chatInput.value = "";
-        generateHfImage(prompt);
+        generateFreeImage(prompt);
       });
 
       chatForm.addEventListener("submit", async (e) => {
@@ -1292,11 +1346,11 @@
         const text = chatInput.value.trim();
         if (!text) return;
 
-        // Local AI Mode -> strictly local, never touches MQTT
+        // Local AI Mode -> 100% local, zero tokens/keys, never sent over MQTT
         if (currentRole === "ai") {
           chatInput.value = "";
           if (text.startsWith("/img ")) {
-            await generateHfImage(text.slice(5).trim());
+            await generateFreeImage(text.slice(5).trim());
           } else {
             await sendToLocalHfAi(text);
           }
