@@ -1,0 +1,1283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GAMEPLA631 Support — AI Real-Time Cloud Chat</title>
+  <!-- MQTT.js via CDN -->
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+  <style>
+    :root {
+      --bg-main: #070b14;
+      --bg-panel: rgba(15, 23, 42, 0.78);
+      --bg-elevated: rgba(30, 41, 59, 0.75);
+      --border: rgba(148, 163, 184, 0.16);
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #6366f1;
+      --accent-2: #06b6d4;
+      --user-bubble: linear-gradient(135deg, #4f46e5, #0891b2);
+      --support-bubble: rgba(30, 41, 59, 0.9);
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --gray: #64748b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(99, 102, 241, 0.18), transparent 40%),
+        radial-gradient(circle at 85% 80%, rgba(6, 182, 212, 0.14), transparent 45%),
+        var(--bg-main);
+      color: var(--text-main);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top Navigation Bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 20px;
+      background: rgba(10, 15, 28, 0.85);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      gap: 12px;
+      z-index: 10;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .ai-orb {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #6366f1, #06b6d4);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 14px;
+      letter-spacing: 0.5px;
+      box-shadow: 0 0 20px rgba(99, 102, 241, 0.45);
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .ai-orb::after {
+      content: "";
+      position: absolute;
+      inset: -2px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #6366f1, #06b6d4);
+      z-index: -1;
+      opacity: 0.35;
+      filter: blur(6px);
+    }
+
+    .brand-info h1 {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+
+    .brand-info p {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .topbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--gray);
+    }
+
+    .status-Connected .status-dot {
+      background: var(--green);
+      box-shadow: 0 0 10px var(--green);
+    }
+    .status-Connecting .status-dot {
+      background: var(--amber);
+      animation: pulse 1.2s infinite;
+    }
+    .status-Disconnected .status-dot {
+      background: var(--gray);
+    }
+    .status-Error .status-dot {
+      background: var(--red);
+      box-shadow: 0 0 10px var(--red);
+    }
+
+    .btn-ghost {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s ease;
+    }
+
+    .btn-ghost:hover {
+      border-color: rgba(99, 102, 241, 0.6);
+      background: rgba(99, 102, 241, 0.16);
+    }
+
+    /* Main Workspace */
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 370px;
+      min-height: 0;
+    }
+
+    /* Chat Column */
+    .chat-section {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      border-right: 1px solid var(--border);
+    }
+
+    .identity-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 20px;
+      background: rgba(15, 23, 42, 0.5);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .identity-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .identity-label {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .input-sm {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      outline: none;
+    }
+
+    .input-sm:focus {
+      border-color: var(--accent-2);
+    }
+
+    .role-toggle {
+      display: inline-flex;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+    }
+
+    .role-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .role-btn.active {
+      background: linear-gradient(135deg, #4f46e5, #0891b2);
+      color: #fff;
+    }
+
+    /* Messages Stream */
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      scroll-behavior: smooth;
+    }
+
+    .system-notice {
+      align-self: center;
+      background: rgba(30, 41, 59, 0.6);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 12px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      text-align: center;
+      max-width: 90%;
+    }
+
+    .msg-row {
+      display: flex;
+      flex-direction: column;
+      max-width: 74%;
+      animation: msgIn 0.22s ease-out;
+    }
+
+    .msg-row.outgoing {
+      align-self: flex-end;
+      align-items: flex-end;
+    }
+
+    .msg-row.incoming {
+      align-self: flex-start;
+      align-items: flex-start;
+    }
+
+    .msg-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      padding: 0 4px;
+    }
+
+    .msg-badge {
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(99, 102, 241, 0.2);
+      color: #a5b4fc;
+      border: 1px solid rgba(99, 102, 241, 0.3);
+    }
+
+    .msg-bubble {
+      padding: 12px 15px;
+      border-radius: 18px;
+      font-size: 14px;
+      line-height: 1.48;
+      word-break: break-word;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+    }
+
+    .msg-row.outgoing .msg-bubble {
+      background: var(--user-bubble);
+      color: #fff;
+      border-bottom-right-radius: 5px;
+    }
+
+    .msg-row.incoming .msg-bubble {
+      background: var(--support-bubble);
+      border: 1px solid rgba(99, 102, 241, 0.28);
+      color: var(--text-main);
+      border-bottom-left-radius: 5px;
+    }
+
+    .msg-translation {
+      margin-top: 7px;
+      padding-top: 7px;
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 12px;
+      opacity: 0.9;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .msg-translation span.lang-tag {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      opacity: 0.75;
+      font-weight: 700;
+    }
+
+    /* Thinking... AI Effect Bubble */
+    .thinking-row {
+      display: none;
+      align-self: flex-start;
+      max-width: 74%;
+      animation: msgIn 0.2s ease-out;
+    }
+
+    .thinking-row.visible {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .thinking-bubble {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: 18px;
+      border-bottom-left-radius: 5px;
+      background: linear-gradient(135deg, rgba(30, 41, 59, 0.95), rgba(49, 46, 129, 0.55));
+      border: 1px solid rgba(99, 102, 241, 0.5);
+      box-shadow: 0 0 24px rgba(99, 102, 241, 0.22);
+    }
+
+    .thinking-spark {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: conic-gradient(from 0deg, #6366f1, #06b6d4, #a855f7, #6366f1);
+      animation: spin 1.4s linear infinite;
+      box-shadow: 0 0 12px rgba(6, 182, 212, 0.65);
+      flex-shrink: 0;
+    }
+
+    .thinking-text {
+      font-size: 13px;
+      font-weight: 700;
+      background: linear-gradient(90deg, #a5b4fc, #67e8f9, #f0abfc, #a5b4fc);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: shimmer 1.8s linear infinite;
+    }
+
+    .thinking-dots {
+      display: inline-flex;
+      gap: 4px;
+    }
+
+    .thinking-dots i {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #67e8f9;
+      animation: bounce 1.2s infinite ease-in-out;
+    }
+
+    .thinking-dots i:nth-child(2) { animation-delay: 0.15s; }
+    .thinking-dots i:nth-child(3) { animation-delay: 0.3s; }
+
+    /* Chat Composer */
+    .composer {
+      padding: 14px 20px;
+      background: rgba(10, 15, 28, 0.85);
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .composer-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .chat-input {
+      flex: 1;
+      background: rgba(30, 41, 59, 0.7);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 12px 16px;
+      border-radius: 14px;
+      font-size: 14px;
+      outline: none;
+      transition: 0.2s;
+    }
+
+    .chat-input:focus {
+      border-color: var(--accent-2);
+      box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.14);
+    }
+
+    .btn-send {
+      background: linear-gradient(135deg, #6366f1, #06b6d4);
+      border: none;
+      color: #fff;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 12px 20px;
+      border-radius: 14px;
+      cursor: pointer;
+      transition: transform 0.15s, opacity 0.2s;
+    }
+
+    .btn-send:hover { opacity: 0.94; }
+    .btn-send:active { transform: scale(0.97); }
+
+    .composer-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Right Panel: MQTT Cloud Topics & Live Inspector */
+    .mqtt-panel {
+      background: var(--bg-panel);
+      backdrop-filter: blur(18px);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 16px;
+      gap: 14px;
+    }
+
+    .card {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: #a5b4fc;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .kv {
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .kv code {
+      background: rgba(2, 6, 23, 0.7);
+      padding: 5px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      color: #67e8f9;
+      word-break: break-all;
+      border: 1px solid rgba(148, 163, 184, 0.12);
+    }
+
+    .row-inline {
+      display: flex;
+      gap: 6px;
+    }
+
+    .row-inline input {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .btn-primary-sm {
+      background: #4f46e5;
+      border: none;
+      color: #fff;
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-primary-sm:hover { background: #4338ca; }
+
+    .btn-danger-sm {
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .sub-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 140px;
+      overflow-y: auto;
+    }
+
+    .sub-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(30, 41, 59, 0.55);
+      padding: 6px 8px;
+      border-radius: 8px;
+      font-size: 11px;
+      border: 1px solid var(--border);
+    }
+
+    .sub-topic-name {
+      color: #e2e8f0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .sub-topic-name:hover { color: #67e8f9; }
+
+    .log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .log-entry {
+      background: rgba(2, 6, 23, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      border-radius: 8px;
+      padding: 7px 9px;
+      font-size: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .log-head {
+      display: flex;
+      justify-content: space-between;
+      color: #67e8f9;
+      font-weight: 600;
+      gap: 6px;
+    }
+
+    .log-body {
+      color: #cbd5e1;
+      word-break: break-word;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10.5px;
+    }
+
+    .mobile-toggle {
+      display: none;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.8); }
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes shimmer {
+      to { background-position: 200% center; }
+    }
+
+    @keyframes bounce {
+      0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
+      40% { transform: translateY(-4px); opacity: 1; }
+    }
+
+    @keyframes msgIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 960px) {
+      .workspace {
+        grid-template-columns: 1fr;
+        position: relative;
+      }
+      .mqtt-panel {
+        position: absolute;
+        inset: 0;
+        z-index: 20;
+        display: none;
+      }
+      .mqtt-panel.open {
+        display: flex;
+      }
+      .mobile-toggle {
+        display: inline-flex;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Header -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="ai-orb">GP</div>
+      <div class="brand-info">
+        <h1>GAMEPLA631 Support</h1>
+        <p>Live Cloud Chat · Auto-Translate (SK ↔ EN) · Ephemeral Session</p>
+      </div>
+    </div>
+
+    <div class="topbar-controls">
+      <div id="statusPill" class="status-pill status-Connecting">
+        <span class="status-dot"></span>
+        <span id="statusText">Connecting</span>
+      </div>
+      <button class="btn-ghost" id="btnNewRoom" title="Generate a private room topic">New Room</button>
+      <button class="btn-ghost" id="btnTestThinking" title="Preview Support Thinking effect">Thinking Demo</button>
+      <button class="btn-ghost mobile-toggle" id="btnTogglePanel">MQTT Cloud</button>
+    </div>
+  </header>
+
+  <!-- Main Layout -->
+  <main class="workspace">
+
+    <!-- Messenger / AI Chat Area -->
+    <section class="chat-section">
+      <div class="identity-bar">
+        <div class="identity-group">
+          <span class="identity-label">Display Name:</span>
+          <input type="text" id="displayNameInput" class="input-sm" placeholder="Your name..." maxlength="28" />
+        </div>
+
+        <div class="identity-group">
+          <span class="identity-label">Active Mode:</span>
+          <div class="role-toggle">
+            <button type="button" class="role-btn active" id="roleVisitorBtn">Visitor (SK → EN)</button>
+            <button type="button" class="role-btn" id="roleSupportBtn">GAMEPLA631 Support (EN → SK)</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="chatMessages" class="chat-messages">
+        <div class="system-notice">
+          Connected anonymously via public MQTT Cloud. Messages are not saved and exist only in this live session.
+        </div>
+
+        <!-- Thinking... AI Bubble -->
+        <div id="thinkingRow" class="thinking-row">
+          <div class="msg-meta">
+            <span>GAMEPLA631 Support</span>
+            <span class="msg-badge">AI / Support</span>
+          </div>
+          <div class="thinking-bubble">
+            <div class="thinking-spark"></div>
+            <span class="thinking-text">Thinking...</span>
+            <span class="thinking-dots"><i></i><i></i><i></i></span>
+          </div>
+        </div>
+      </div>
+
+      <form id="chatForm" class="composer">
+        <div class="composer-row">
+          <input
+            type="text"
+            id="chatInput"
+            class="chat-input"
+            placeholder="Napíšte správu po slovensky (automaticky sa preloží do angličtiny)..."
+            autocomplete="off"
+          />
+          <button type="submit" class="btn-send">Send</button>
+        </div>
+        <div class="composer-hint">
+          <span>Active Chat Topic: <strong id="activeTopicLabel">gamepla631/support/live-chat</strong></span>
+          <span>No login · No stored history · Real-time WSS</span>
+        </div>
+      </form>
+    </section>
+
+    <!-- MQTT Cloud Console & Topic Controls -->
+    <aside id="mqttPanel" class="mqtt-panel">
+      <div class="card">
+        <div class="card-title">
+          <span>MQTT Cloud Connection</span>
+          <button class="btn-ghost" id="btnReconnect" style="padding: 3px 8px; font-size: 11px;">Reconnect</button>
+        </div>
+        <div class="kv">
+          <span class="identity-label">WSS Endpoint</span>
+          <code>wss://broker.connectmq.com:8084/mqtt</code>
+        </div>
+        <div class="kv">
+          <span class="identity-label">Auto-Generated Client ID</span>
+          <code id="clientIdDisplay">—</code>
+        </div>
+        <div class="kv">
+          <span class="identity-label">Chat Room Topic</span>
+          <div class="row-inline">
+            <input type="text" id="chatTopicInput" class="input-sm" value="gamepla631/support/live-chat" />
+            <button type="button" class="btn-primary-sm" id="btnSetChatTopic">Use</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>Subscribe / Unsubscribe Topics</span></div>
+        <div class="row-inline">
+          <input type="text" id="subTopicInput" class="input-sm" placeholder="Enter MQTT topic (e.g. gamepla631/test)" />
+          <button type="button" class="btn-primary-sm" id="btnSubscribe">Subscribe</button>
+        </div>
+        <div id="subList" class="sub-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>Publish to MQTT Topic</span></div>
+        <input type="text" id="pubTopicInput" class="input-sm" placeholder="Topic (e.g. gamepla631/test)" value="gamepla631/support/live-chat" />
+        <div class="row-inline">
+          <input type="text" id="pubPayloadInput" class="input-sm" placeholder="Message payload..." />
+          <button type="button" class="btn-primary-sm" id="btnPublishRaw">Publish</button>
+        </div>
+      </div>
+
+      <div class="card" style="flex: 1; min-height: 180px;">
+        <div class="card-title">
+          <span>Received Messages</span>
+          <button class="btn-ghost" id="btnClearLog" style="padding: 2px 7px; font-size: 10px;">Clear</button>
+        </div>
+        <div id="logList" class="log-list"></div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // Exact required WSS endpoint
+      const BROKER_URL = "wss://broker.connectmq.com:8084/mqtt";
+
+      // Unique automatically generated Client ID for every visitor
+      const CLIENT_ID = "gamepla631-" + Math.random().toString(16).slice(2, 10) + "-" + Date.now().toString(36).slice(-4);
+
+      // State (ephemeral only - nothing saved to storage)
+      let client = null;
+      let currentChatTopic = "gamepla631/support/live-chat";
+      let currentRole = "user"; // "user" | "support"
+      const subscribedTopics = new Set();
+      const seenMessageIds = new Set();
+      let typingTimeout = null;
+      let lastTypingSent = 0;
+
+      // DOM Elements
+      const statusPill = document.getElementById("statusPill");
+      const statusText = document.getElementById("statusText");
+      const clientIdDisplay = document.getElementById("clientIdDisplay");
+      const displayNameInput = document.getElementById("displayNameInput");
+      const roleVisitorBtn = document.getElementById("roleVisitorBtn");
+      const roleSupportBtn = document.getElementById("roleSupportBtn");
+      const chatMessages = document.getElementById("chatMessages");
+      const thinkingRow = document.getElementById("thinkingRow");
+      const chatForm = document.getElementById("chatForm");
+      const chatInput = document.getElementById("chatInput");
+      const activeTopicLabel = document.getElementById("activeTopicLabel");
+      const chatTopicInput = document.getElementById("chatTopicInput");
+      const btnSetChatTopic = document.getElementById("btnSetChatTopic");
+      const btnNewRoom = document.getElementById("btnNewRoom");
+      const btnTestThinking = document.getElementById("btnTestThinking");
+      const btnReconnect = document.getElementById("btnReconnect");
+      const subTopicInput = document.getElementById("subTopicInput");
+      const btnSubscribe = document.getElementById("btnSubscribe");
+      const subList = document.getElementById("subList");
+      const pubTopicInput = document.getElementById("pubTopicInput");
+      const pubPayloadInput = document.getElementById("pubPayloadInput");
+      const btnPublishRaw = document.getElementById("btnPublishRaw");
+      const logList = document.getElementById("logList");
+      const btnClearLog = document.getElementById("btnClearLog");
+      const mqttPanel = document.getElementById("mqttPanel");
+      const btnTogglePanel = document.getElementById("btnTogglePanel");
+
+      // Default display name without registration/login
+      displayNameInput.value = "Visitor-" + CLIENT_ID.slice(-4).toUpperCase();
+      clientIdDisplay.textContent = CLIENT_ID;
+
+      function setStatus(state) {
+        // Allowed states: Connected, Connecting, Disconnected, Error
+        statusText.textContent = state;
+        statusPill.className = "status-pill status-" + state;
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function formatTime(ts) {
+        const d = new Date(ts || Date.now());
+        return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      }
+
+      function scrollToBottom() {
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+      }
+
+      function showThinking(visible) {
+        if (visible) {
+          chatMessages.appendChild(thinkingRow);
+          thinkingRow.classList.add("visible");
+          clearTimeout(typingTimeout);
+          typingTimeout = setTimeout(() => {
+            thinkingRow.classList.remove("visible");
+          }, 4000);
+          scrollToBottom();
+        } else {
+          clearTimeout(typingTimeout);
+          thinkingRow.classList.remove("visible");
+        }
+      }
+
+      // Keyless translation helper (MyMemory public endpoint - no API key required)
+      async function translateText(text, sourceLang, targetLang) {
+        if (!text || sourceLang === targetLang) return text;
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 4500);
+        try {
+          const url =
+            "https://api.mymemory.translated.net/get?q=" +
+            encodeURIComponent(text) +
+            "&langpair=" +
+            encodeURIComponent(sourceLang + "|" + targetLang);
+          const res = await fetch(url, { signal: controller.signal });
+          if (!res.ok) return null;
+          const data = await res.json();
+          const translated = data && data.responseData && data.responseData.translatedText;
+          return translated || null;
+        } catch (_err) {
+          return null;
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      function appendChatBubble({ outgoing, sender, badge, primaryText, secondaryLabel, secondaryText, timestamp }) {
+        const row = document.createElement("div");
+        row.className = "msg-row " + (outgoing ? "outgoing" : "incoming");
+
+        let translationHtml = "";
+        if (secondaryText) {
+          translationHtml = `
+            <div class="msg-translation">
+              <span class="lang-tag">${escapeHtml(secondaryLabel)}</span>
+              <span>${escapeHtml(secondaryText)}</span>
+            </div>
+          `;
+        }
+
+        row.innerHTML = `
+          <div class="msg-meta">
+            <span>${escapeHtml(sender)}</span>
+            ${badge ? `<span class="msg-badge">${escapeHtml(badge)}</span>` : ""}
+            <span>${escapeHtml(formatTime(timestamp))}</span>
+          </div>
+          <div class="msg-bubble">
+            <div>${escapeHtml(primaryText)}</div>
+            ${translationHtml}
+          </div>
+        `;
+
+        chatMessages.insertBefore(row, thinkingRow);
+        scrollToBottom();
+      }
+
+      function appendLogEntry(topic, payloadText) {
+        const entry = document.createElement("div");
+        entry.className = "log-entry";
+        entry.innerHTML = `
+          <div class="log-head">
+            <span>${escapeHtml(topic)}</span>
+            <span>${escapeHtml(formatTime(Date.now()))}</span>
+          </div>
+          <div class="log-body">${escapeHtml(payloadText)}</div>
+        `;
+        logList.prepend(entry);
+        while (logList.children.length > 60) {
+          logList.removeChild(logList.lastChild);
+        }
+      }
+
+      function renderSubscriptions() {
+        subList.innerHTML = "";
+        subscribedTopics.forEach((topic) => {
+          const item = document.createElement("div");
+          item.className = "sub-item";
+
+          const span = document.createElement("span");
+          span.className = "sub-topic-name";
+          span.textContent = topic;
+          span.title = "Click to fill Publish Topic";
+          span.addEventListener("click", () => {
+            pubTopicInput.value = topic;
+          });
+
+          const btn = document.createElement("button");
+          btn.className = "btn-danger-sm";
+          btn.textContent = "Unsubscribe";
+          btn.addEventListener("click", () => unsubscribeTopic(topic));
+
+          item.appendChild(span);
+          item.appendChild(btn);
+          subList.appendChild(item);
+        });
+      }
+
+      function subscribeTopic(topic) {
+        const clean = (topic || "").trim();
+        if (!clean) return;
+        subscribedTopics.add(clean);
+        renderSubscriptions();
+        if (client && client.connected) {
+          client.subscribe(clean, { qos: 0 }, (err) => {
+            if (err) {
+              setStatus("Error");
+              appendLogEntry("SYSTEM", "Subscribe error (" + clean + "): " + err.message);
+            }
+          });
+        }
+      }
+
+      function unsubscribeTopic(topic) {
+        const clean = (topic || "").trim();
+        if (!clean) return;
+        subscribedTopics.delete(clean);
+        renderSubscriptions();
+        if (client && client.connected) {
+          client.unsubscribe(clean, (err) => {
+            if (err) {
+              appendLogEntry("SYSTEM", "Unsubscribe error (" + clean + "): " + err.message);
+            }
+          });
+        }
+      }
+
+      function connectMQTT() {
+        if (client) {
+          try { client.end(true); } catch (_e) {}
+        }
+
+        setStatus("Connecting");
+
+        // Anonymous connection without username or password
+        client = mqtt.connect(BROKER_URL, {
+          clientId: CLIENT_ID,
+          clean: true,
+          reconnectPeriod: 3000,
+          connectTimeout: 10000,
+          keepalive: 60
+        });
+
+        client.on("connect", () => {
+          setStatus("Connected");
+          // Subscribe to active chat topic and any user-added topics
+          subscribedTopics.add(currentChatTopic);
+          renderSubscriptions();
+          subscribedTopics.forEach((t) => {
+            client.subscribe(t, { qos: 0 });
+          });
+        });
+
+        client.on("reconnect", () => {
+          setStatus("Connecting");
+        });
+
+        client.on("close", () => {
+          setStatus("Disconnected");
+        });
+
+        client.on("offline", () => {
+          setStatus("Disconnected");
+        });
+
+        client.on("end", () => {
+          setStatus("Disconnected");
+        });
+
+        client.on("error", (err) => {
+          setStatus("Error");
+          appendLogEntry("ERROR", err ? err.message : "MQTT connection error");
+        });
+
+        client.on("message", async (topic, payloadBuffer) => {
+          const rawText = new TextDecoder("utf-8").decode(payloadBuffer);
+          appendLogEntry(topic, rawText);
+
+          if (topic !== currentChatTopic) return;
+
+          let parsed = null;
+          try {
+            parsed = JSON.parse(rawText);
+          } catch (_e) {
+            parsed = null;
+          }
+
+          // Handle Support "Thinking..." typing signal
+          if (parsed && parsed.type === "typing") {
+            if (parsed.clientId !== CLIENT_ID && parsed.role === "support") {
+              showThinking(Boolean(parsed.isTyping));
+            }
+            return;
+          }
+
+          // Handle structured chat packet
+          if (parsed && parsed.type === "chat") {
+            if (parsed.msgId && seenMessageIds.has(parsed.msgId)) return;
+            if (parsed.msgId) seenMessageIds.add(parsed.msgId);
+
+            if (parsed.role === "support") {
+              showThinking(false);
+              // Translate incoming English support message to Slovak for the user
+              const skText = await translateText(parsed.originalText || "", "en", "sk");
+              appendChatBubble({
+                outgoing: false,
+                sender: parsed.sender || "GAMEPLA631 Support",
+                badge: "Support",
+                primaryText: skText || parsed.originalText || "",
+                secondaryLabel: "Original (EN)",
+                secondaryText: parsed.originalText || "",
+                timestamp: parsed.timestamp
+              });
+            } else {
+              // Incoming visitor message from another client
+              const enText = parsed.translatedEn || (await translateText(parsed.originalText || "", "sk", "en"));
+              appendChatBubble({
+                outgoing: parsed.clientId === CLIENT_ID,
+                sender: parsed.sender || "Visitor",
+                badge: "Visitor",
+                primaryText: parsed.originalText || "",
+                secondaryLabel: "Translated (EN)",
+                secondaryText: enText || "",
+                timestamp: parsed.timestamp
+              });
+            }
+            return;
+          }
+
+          // Fallback for plain text messages published directly to the chat topic
+          const translatedSk = await translateText(rawText, "en", "sk");
+          appendChatBubble({
+            outgoing: false,
+            sender: "MQTT Message",
+            badge: topic,
+            primaryText: translatedSk && translatedSk !== rawText ? translatedSk : rawText,
+            secondaryLabel: translatedSk && translatedSk !== rawText ? "Original" : "",
+            secondaryText: translatedSk && translatedSk !== rawText ? rawText : "",
+            timestamp: Date.now()
+          });
+        });
+      }
+
+      // Role Switching (Visitor SK->EN vs GAMEPLA631 Support EN->SK)
+      roleVisitorBtn.addEventListener("click", () => {
+        currentRole = "user";
+        roleVisitorBtn.classList.add("active");
+        roleSupportBtn.classList.remove("active");
+        if (displayNameInput.value === "GAMEPLA631 Support") {
+          displayNameInput.value = "Visitor-" + CLIENT_ID.slice(-4).toUpperCase();
+        }
+        chatInput.placeholder = "Napíšte správu po slovensky (automaticky sa preloží do angličtiny)...";
+      });
+
+      roleSupportBtn.addEventListener("click", () => {
+        currentRole = "support";
+        roleSupportBtn.classList.add("active");
+        roleVisitorBtn.classList.remove("active");
+        displayNameInput.value = "GAMEPLA631 Support";
+        chatInput.placeholder = "Write a support reply in English (auto-translated to Slovak for the user)...";
+      });
+
+      // Broadcast typing indicator when Support is typing
+      chatInput.addEventListener("input", () => {
+        if (currentRole !== "support" || !client || !client.connected) return;
+        const now = Date.now();
+        if (now - lastTypingSent < 1200) return;
+        lastTypingSent = now;
+        const typingPayload = JSON.stringify({
+          type: "typing",
+          role: "support",
+          sender: displayNameInput.value.trim() || "GAMEPLA631 Support",
+          isTyping: chatInput.value.trim().length > 0,
+          clientId: CLIENT_ID
+        });
+        client.publish(currentChatTopic, typingPayload, { qos: 0 });
+      });
+
+      // Send Chat Message
+      chatForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const text = chatInput.value.trim();
+        if (!text) return;
+
+        if (!client || !client.connected) {
+          appendLogEntry("SYSTEM", "Cannot send message: MQTT broker is not connected.");
+          return;
+        }
+
+        chatInput.value = "";
+        const msgId = CLIENT_ID + "-" + Date.now() + "-" + Math.random().toString(16).slice(2, 6);
+        seenMessageIds.add(msgId);
+
+        const senderName =
+          displayNameInput.value.trim() ||
+          (currentRole === "support" ? "GAMEPLA631 Support" : "Visitor");
+
+        if (currentRole === "user") {
+          // Translate Slovak -> English before sending to Support
+          const translatedEn = await translateText(text, "sk", "en");
+          const payload = {
+            type: "chat",
+            msgId: msgId,
+            role: "user",
+            sender: senderName,
+            clientId: CLIENT_ID,
+            originalText: text,
+            translatedEn: translatedEn || text,
+            timestamp: Date.now()
+          };
+
+          client.publish(currentChatTopic, JSON.stringify(payload), { qos: 0 });
+
+          appendChatBubble({
+            outgoing: true,
+            sender: senderName,
+            badge: "You (SK)",
+            primaryText: text,
+            secondaryLabel: "Sent in English",
+            secondaryText: translatedEn || "Translation unavailable (sent original)",
+            timestamp: payload.timestamp
+          });
+        } else {
+          // Support sends in English; translate preview locally too
+          const translatedSk = await translateText(text, "en", "sk");
+          const payload = {
+            type: "chat",
+            msgId: msgId,
+            role: "support",
+            sender: senderName,
+            clientId: CLIENT_ID,
+            originalText: text,
+            timestamp: Date.now()
+          };
+
+          // Clear typing state
+          client.publish(
+            currentChatTopic,
+            JSON.stringify({ type: "typing", role: "support", isTyping: false, clientId: CLIENT_ID }),
+            { qos: 0 }
+          );
+          client.publish(currentChatTopic, JSON.stringify(payload), { qos: 0 });
+
+          appendChatBubble({
+            outgoing: true,
+            sender: senderName,
+            badge: "Support (EN)",
+            primaryText: text,
+            secondaryLabel: "User sees (SK)",
+            secondaryText: translatedSk || "Translation unavailable",
+            timestamp: payload.timestamp
+          });
+        }
+      });
+
+      // Switch Active Chat Topic
+      function setActiveChatTopic(newTopic) {
+        const clean = (newTopic || "").trim();
+        if (!clean) return;
+        currentChatTopic = clean;
+        activeTopicLabel.textContent = clean;
+        chatTopicInput.value = clean;
+        pubTopicInput.value = clean;
+        subscribeTopic(clean);
+      }
+
+      btnSetChatTopic.addEventListener("click", () => {
+        setActiveChatTopic(chatTopicInput.value);
+      });
+
+      btnNewRoom.addEventListener("click", () => {
+        const roomTopic = "gamepla631/support/room-" + Math.random().toString(36).slice(2, 8);
+        setActiveChatTopic(roomTopic);
+      });
+
+      btnTestThinking.addEventListener("click", () => {
+        showThinking(true);
+      });
+
+      btnReconnect.addEventListener("click", () => {
+        connectMQTT();
+      });
+
+      btnSubscribe.addEventListener("click", () => {
+        subscribeTopic(subTopicInput.value);
+        subTopicInput.value = "";
+      });
+
+      btnPublishRaw.addEventListener("click", () => {
+        const t = pubTopicInput.value.trim();
+        const m = pubPayloadInput.value;
+        if (!t || !m) return;
+        if (client && client.connected) {
+          client.publish(t, m, { qos: 0 });
+          pubPayloadInput.value = "";
+        } else {
+          appendLogEntry("SYSTEM", "Cannot publish: MQTT broker is not connected.");
+        }
+      });
+
+      btnClearLog.addEventListener("click", () => {
+        logList.innerHTML = "";
+      });
+
+      btnTogglePanel.addEventListener("click", () => {
+        mqttPanel.classList.toggle("open");
+      });
+
+      // Initialize MQTT connection automatically on load
+      connectMQTT();
+    })();
+  </script>
+</body>
+</html>
